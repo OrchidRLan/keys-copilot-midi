@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keys Copilot · MIDI monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#142338;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1260px;margin:auto;padding:5vh 4vw}header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid #d5dce6;padding-bottom:20px;font-weight:650}
+.brand{display:flex;gap:10px;align-items:center}.brand svg{width:33px;height:33px}
+#source{background:#e5ebf4;border-radius:22px;padding:7px 14px;font-size:14px;overflow-wrap:anywhere}
+#source.on{background:#cff5e9;color:#145141}h1{font-size:clamp(29px,4vw,48px);letter-spacing:-.045em;margin:26px 0 4px;font-weight:620}
+p{color:#536176;margin:0 0 20px}#error{color:#953c14}section{background:#152239;color:#fff;border-radius:20px;padding:22px 2.5%;box-shadow:0 12px 40px #18294914}
+small{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#9fb3cd}
+#sound{font-weight:550}#range,#readout,.stat{font-variant-numeric:tabular-nums}
+#choose{display:block;font:inherit;border:1px solid #6484a1;border-radius:8px;color:white;background:#213554;padding:5px 10px;max-width:75vw}
+#choose[hidden]{display:none}#routeError{color:#ffd99e;overflow-wrap:anywhere}
+#board{position:relative;margin:16px 0 18px;height:clamp(195px,26vw,315px);touch-action:none;background:linear-gradient(#1b2b46,#213554);border-radius:7px;overflow:hidden}
+.key{position:absolute;bottom:0;border:1px solid #43566d;border-radius:0 0 5px 5px;background:#f3f7ff;color:#344662;padding:0;cursor:pointer;user-select:none;display:flex;justify-content:center;align-items:flex-end;padding-bottom:9px;font:600 clamp(9px,1vw,13px) system-ui}
+.black{background:#101a2e;color:white;z-index:2;border-color:#101a2e;box-shadow:0 3px 0 #0006}
+.key.active{background:var(--ink);color:#071827;border-color:#09697a}
+.bar{position:absolute;bottom:57%;border-radius:4px 4px 0 0;pointer-events:none}
+#readout{min-height:29px;color:#7be7d6;font-weight:600}#pedal{color:#b4c7e3;font-size:14px}
+#hint{margin-top:14px;font-size:14px}h2{font-size:18px;margin-top:28px}
+#recent{display:flex;gap:10px;flex-wrap:wrap}.stat{border:1px solid #dbe3ec;background:white;border-radius:12px;min-width:108px;padding:10px 14px;font-size:13px;color:#536176}.stat b{display:block;font-size:18px;color:#152239}
+@media(max-width:650px){main{padding:20px 12px}section{padding:14px 10px}#board{height:200px}.key{font-size:9px}}
+</style>
+<main>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#164891"/><path d="M10 16v10m8-19v19m8-14v14" fill="none" stroke="#85f0da" stroke-width="4" stroke-linecap="round"/></svg>Keys Copilot</div><span id="source">Connecting…</span></header>
+<h1>Keyboard monitor</h1>
+<p>Play a key to see its pitch, velocity and hold time.</p>
+<p id="error" role="status" hidden></p>
+<section>
+<div class="row"><div><small>Sound source</small><div id="sound">Monitor only</div>
+<select id="choose" aria-label="Sound source" hidden><option value="monitor">Monitor only</option></select></div><div id="range"></div></div>
+<div id="routeError" role="alert"></div>
+<div id="board" aria-label="Piano keyboard"></div>
+<div class="row"><span id="readout">Ready to play</span><span id="pedal">Sustain off</span></div>
+</section>
+<p id="hint">Hold a key on screen for a silent visual test. Brighter bars indicate higher velocity. Taller bars indicate longer holds.</p>
+<h2>Recent releases</h2>
+<div id="recent">Released notes will appear here.</div>
+</main>
+<script>
+const el=id=>document.getElementById(id), board=el('board'), keys=new Map(), test=new Map(), recent=[];
+let last='', data={held:[],recent:[]};
+function release(e){
+  const note=test.get(e.pointerId);
+  if(!note)return;
+  test.delete(e.pointerId);
+  recent.push({...note,duration_ms:Math.round(performance.now()-note.start)});
+  if(recent.length>6)recent.shift();
+}
+function build(layout){
+  const end=layout.at(-1), span=end.center_mm+end.width_mm/2;
+  const depth=Math.max(...layout.map(k=>k.depth_mm));
+  el('range').textContent=layout[0].name+' – '+end.name+'  ·  '+layout.length+' keys';
+  for(const key of layout){
+    const button=document.createElement('button'), bar=document.createElement('div');
+    button.className='key'+(key.black?' black':'');
+    bar.className='bar';
+    button.title=key.name+' · MIDI '+key.note;
+    button.setAttribute('aria-label',button.title);
+    for(const item of [button,bar]){
+      item.style.left=(key.center_mm-key.width_mm/2)/span*100+'%';
+      item.style.width=key.width_mm/span*100+'%';
+    }
+    const h=57*key.depth_mm/depth;
+    button.style.height=h+'%';
+    button.style.bottom=(57-h)+'%';
+    if(key.note%12===0)button.textContent=key.name;
+    button.onpointerdown=e=>{
+      button.setPointerCapture(e.pointerId);
+      test.set(e.pointerId,{...key,velocity:90,start:performance.now(),demo:true});
+    };
+    button.onlostpointercapture=button.onpointerup=button.onpointercancel=release;
+    board.append(bar,button);
+    keys.set(key.note,{button,bar});
+  }
+}
+function draw(){
+  const held=[...data.held,...Array.from(test.values(),n=>({...n,duration_ms:Math.round(performance.now()-n.start)}))];
+  const active=new Map(held.map(n=>[n.note,n]));
+  for(const [pitch,{button,bar}] of keys){
+    const n=active.get(pitch);
+    button.classList.toggle('active',!!n);
+    bar.hidden=!n;
+    if(n){
+      const color='hsl('+(210-n.velocity*.34)+' 85% '+(45+n.velocity*.21)+'%)';
+      button.style.setProperty('--ink',color);
+      bar.style.background=color;
+      bar.style.height=Math.min(43,2+n.duration_ms/100)+'%';
+    }
+  }
+  el('readout').textContent=held.map(n=>(n.demo?'Test · ':'')+n.name+'  /  '+n.velocity+'  /  '+n.duration_ms+' ms'+(n.visible===false?' · outside range':'')).join('     +     ')||'Ready to play';
+  el('pedal').textContent=data.sustain?'Sustain on':'Sustain off';
+  const items=[...data.recent.slice(-6).reverse(),...recent.slice().reverse()].slice(0,6);
+  const stamp=JSON.stringify(items);
+  if(items.length&&stamp!==last){
+    el('recent').replaceChildren(...items.map(n=>{
+      const card=document.createElement('div'),name=document.createElement('b');
+      card.className='stat';name.textContent=n.name+(n.demo?' · test':'');
+      card.append(name,'Vel '+n.velocity+' · '+n.duration_ms+' ms');return card;
+    }));
+    last=stamp;
+  }
+}
+const choose=el('choose');
+let changing=false;
+fetch('/sounds').then(r=>r.json()).then(names=>{
+  if(!names.length)return;
+  for(const name of names)choose.add(new Option(name,name));
+  choose.hidden=false;el('sound').hidden=true;
+});
+choose.onchange=async()=>{
+  changing=true;choose.disabled=true;el('routeError').textContent='';
+  try{
+    const r=await fetch('/sound',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(choose.value)});
+    if(!r.ok)el('routeError').textContent=await r.text();
+  }catch{el('routeError').textContent='Could not reach the local router.'}
+  finally{changing=false;choose.disabled=false;}
+};
+async function poll(){
+  try{
+    const r=await fetch('/state');
+    if(!r.ok)throw Error();
+    data=await r.json();
+    if(!changing&&choose.value!==data.sound)choose.value=data.sound;
+    el('source').textContent=data.source||'No MIDI input';
+    el('source').classList.toggle('on',!!data.source);
+    el('sound').textContent=data.sound==='monitor'?'Monitor only':data.sound;
+    el('error').hidden=!data.error;
+    el('error').textContent=data.error||'';
+  }catch{
+    data={held:[],recent:[]};el('source').textContent='Disconnected';el('source').classList.remove('on');
+    el('sound').textContent='Unavailable';
+  }
+  draw();setTimeout(poll,document.hidden?500:40);
+}
+fetch('/layout').then(r=>r.json()).then(layout=>{build(layout);poll()});
+</script>
+</html>

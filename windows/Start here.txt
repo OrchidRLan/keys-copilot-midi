@@ -1,0 +1,43 @@
+KEYS COPILOT MIDI    /    Windows x64
+
+1. Extract the entire ZIP to a writable folder. Keep the files together.
+2. Double-click Keys Copilot MIDI.exe. Connect your keyboard by USB or a MIDI interface.
+   With multiple ports, select the one that carries performance notes.
+3. Click Browse sounds. Search for flute, select a row and press Preview.
+   Use sound saves the selection. For manual routing, use Save & play.
+
+Windows instruments        Uses the Microsoft GS synth when available. Pick one of 8
+                           favorites or browse 128 General MIDI programs in 16 families.
+Keyboard speakers          Uses local sound on your keyboard. The app only displays notes.
+Roland GO:KEYS 3 / 5       Select the keyboard's USB output. Preview changes its hardware
+                           tone on channel 4. The app downloads the factory catalog from
+                           Roland once and caches it for offline search.
+Ableton Live               Choose a virtual MIDI output and channel. In Live, enable Track
+                           for that input and set the instrument track to that port,
+                           channel and Monitor In. Live and virtual ports are separate.
+MIDI output / sound module Select an output, channel and optional program (0-127).
+
+For Live 12, open Browse sounds > Live setup and choose your Ableton User Library.
+Restart Live. In Settings > Tempo & MIDI select KeysCopilotSounds in an empty Control
+Surface slot with Input and Output set to None. Click Refresh in Browse sounds.
+Existing AbletonMCP installations can scan read-only. Open .als lists saved names only.
+Live Browser previews depend on the preset. Add track asks before loading a new track.
+See Tools/README.md for routing, first-time setup and supported features.
+
+The header counts ports, including virtual ones. A single keyboard may have several.
+One input and up to one output can be active at a time.
+If the range is wrong, choose Learn range. Play the lowest and highest keys, then save.
+Esc stops notes. If the input is busy, close other apps using that port and click Rescan.
+If the wrong device is selected, change it and save again.
+
+Next launch restores your setup. To reset it, close the app and remove only
+"Keys Copilot.local.json" beside the EXE. This file contains device names and preferences.
+Keep it private when sharing the folder. To move your setup, copy the whole folder.
+
+For a compatible Quest build, run Live setup once and close the desktop app.
+Start the local XR bridge with --sound-tool pointing to Tools\keys-midi.exe.
+Hold a track icon, move left/right for sound or up/down for source, and pause
+to preview. Release to select. Tap the icon to search. See Tools\Quest\README.md.
+
+Optional command-line tools and MCP instructions are in Tools. Close the desktop app
+before opening the same MIDI device from another program.

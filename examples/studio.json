@@ -1,0 +1,13 @@
+{
+  "layout": {"lowest": 36, "count": 61, "width_mm": 869.5},
+  "routes": {
+    "Piano / Live": {"kind": "live", "port": "Keys to Live", "channel": 1},
+    "Pipa / Live": {"kind": "live", "port": "Keys to Live", "channel": 2},
+    "Guzheng / Live": {"kind": "live", "port": "Keys to Live", "channel": 3},
+    "Flute / Live": {"kind": "live", "port": "Keys to Live", "channel": 4},
+    "Guitar / Live": {"kind": "live", "port": "Keys to Live", "channel": 5},
+    "Piano / GM": {"kind": "hardware", "port": "Your GM module", "channel": 1, "program": 0},
+    "Flute / GM": {"kind": "hardware", "port": "Your GM module", "channel": 1, "program": 73},
+    "Guitar / GM": {"kind": "software", "port": "Your GM synth", "channel": 1, "program": 24}
+  }
+}
